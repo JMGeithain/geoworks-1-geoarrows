@@ -1,0 +1,53 @@
+# GeoArrows Hilfe -> echtes Hilfefenster (tools/gen_helptext.py).
+# Zeilen: "H " Ueberschrift, "T " Text, "B " Aufzaehlung, "C " Fortsetzung
+# einer Aufzaehlung, "S " hervorgehobene Zeile, leere Zeile = Absatzende.
+S Zum Blättern in dieser Hilfe…
+B Die Bildlaufleiste rechts benutzen oder die Knöpfe Seite hoch und Seite runter unten im Fenster. Schließen oder Esc beendet die Hilfe.
+
+H WORUM GEHT ES?
+T Das Spielfeld ist voller Pfeile. Jeder Pfeil ist eine geknickte Linie
+T mit einer Spitze. Wird er angeklickt, gleitet er mit der Spitze voran
+T seinen eigenen Weg entlang und verlässt das Spielfeld geradeaus in
+T Richtung seiner Spitze.
+
+T Liegt in dieser Richtung aber ein anderer Pfeil, stößt er an, wird kurz
+T rot, gleitet zurück und kostet eines der drei Herzen. Ziel ist es, alle
+T Pfeile vom Spielfeld zu schicken. Jedes Level ist lösbar – es kommt nur
+T auf die richtige Reihenfolge an.
+
+H BEDIENUNG MIT DER MAUS
+B Linke Maustaste auf einen Pfeil (irgendwo auf seiner Linie): der Pfeil
+C fliegt los.
+B Ist das Level geschafft oder sind alle Herzen weg, geht es mit einem
+C Klick weiter bzw. von vorn los.
+
+H BEDIENUNG MIT DER TASTATUR
+B Pfeiltasten: Der erste Druck zeigt den roten Rahmen, weitere Drücke
+C bewegen ihn von Feld zu Feld.
+B Leertaste oder Eingabe: den Pfeil im roten Rahmen losschicken.
+B R: das Level neu starten (wieder mit drei Herzen).
+B N: nächstes Level (wenn es schon freigeschaltet ist).
+B P: voriges Level.
+B G: Raster (Punkte auf leeren Feldern) ein- und ausschalten.
+
+H MENÜS UND KNÖPFE
+B Spiel > Neu starten: das Level noch einmal von vorn.
+B Spiel > Raster ein/aus: Punkte auf den leeren Feldern.
+B Spiel > Info über GeoArrows: Version, Copyright und Lizenz. OK, Esc
+C oder Enter schließen das Fenster.
+B Spiel > Verlassen (F3): beendet das Spiel.
+B Level: erstes, voriges, nächstes oder höchstes freigeschaltetes Level.
+B Die Knöpfe unter den Menüs: Neu starten und Nächstes Level.
+
+H LEVEL UND SPIELSTAND
+T Jedes Level ist fest: ein Neustart bringt dieselben Pfeile zurück. Mit
+T jedem Level wird das Feld größer (bis 16 x 12) und die Pfeile werden
+T länger. Ein geschafftes Level schaltet das nächste frei. Der Spielstand
+T steht in GEOWORKS\STATE\GEOARROW.SAV.
+
+H TIPPS
+B Zuerst die Pfeile suchen, vor deren Spitze bis zum Rand nichts liegt.
+B Zwei Pfeile, die aufeinander zeigen, blockieren sich nur scheinbar:
+C einer von beiden lässt sich frei machen, wenn man erst andere Pfeile
+C wegschickt.
+B Der Balken rechts zeigt, wie viel vom Feld schon geleert ist.

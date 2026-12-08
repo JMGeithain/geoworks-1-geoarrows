@@ -1,0 +1,27 @@
+GeoArrows fuer GeoWorks 1 - Version 1.0
+=======================================
+
+Denkspiel: Das Spielfeld ist voller Pfeile. Ein angeklickter Pfeil gleitet
+mit der Spitze voran seinen Weg entlang und fliegt geradeaus in Richtung
+seiner Spitze aus dem Feld. Liegt dort ein anderer Pfeil, stoesst er an
+und kostet eines von drei Herzen. Ziel: alle Pfeile vom Feld schicken.
+
+Installation
+  GeoWorks beenden, GEOARROW.GEO nach GEOWORKS\WORLD kopieren, GeoWorks
+  starten und im GeoManager "GeoArrows" doppelklicken.
+
+Bedienung
+  Linke Maustaste   Pfeil losschicken
+  Pfeiltasten       Feld waehlen (roter Rahmen)
+  Leertaste/Enter   Pfeil im Rahmen losschicken
+  R                 Level neu starten
+  N / P             naechstes / voriges Level
+  G                 Raster ein/aus
+  F3                Verlassen
+
+Menues: Spiel (Neu starten, Raster, Info, Verlassen), Level (Erstes,
+Voriges, Naechstes, Hoechstes), Hilfe.
+
+Der Spielstand steht in GEOWORKS\STATE\GEOARROW.SAV.
+
+Copyright 2026 Johannes Moeller, Apache-Lizenz 2.0.
