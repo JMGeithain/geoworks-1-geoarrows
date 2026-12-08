@@ -17,13 +17,14 @@ Controls
   R                  restart the level
   N / P              next / previous level
   G                  dots on/off
+  T                  hint (a free arrow turns green)
   F3                 exit
 
 Menus: Game (Restart Level, Hint, Dots On/Off, About, Exit), Level (First,
 Previous, Next, Highest), Help.
 
-999 levels. The board grows up to 16 x 12; from level 30 on the arrows get
-longer, have more bends and block each other more.
+999 levels. The board grows up to 32 x 24 (level 102); from level 30 on it is
+filled almost without gaps and the arrows get longer, have more bends and block each other more.
 Progress is kept in GEOWORKS\STATE\GEOARREN.SAV.
 
 Copyright 2026 Johannes Moeller, Apache License 2.0.
