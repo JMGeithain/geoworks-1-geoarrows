@@ -87,8 +87,9 @@ starten und im GeoManager **GeoArrows** doppelklicken.
 
 ## Stand
 
-Version 1.0 (Build `20261208-GARR2`). Im Emulator geprüft; in GeoWorks 1.28
-noch ungeprüft. Annahmen im Code:
+Version 1.0 (Build `20261208-GARR2`), in GeoWorks 1.28 geprüft (Level 2, 13
+und 16 gespielt, Anzeige rechts mit Abstand zum Fensterrand) und im
+8086-Emulator. Annahmen im Code:
 
 - Die Animation zeichnet Bild für Bild mit einem eigenen GState
   (`MSG_VIS_VUP_CREATE_GSTATE`, wie das Neuzeichnen in Net) und wartet
