@@ -28,21 +28,24 @@ B R: restart the level (with three hearts again).
 B N: next level (when it is unlocked).
 B P: previous level.
 B G: switch the dots on empty cells on or off.
+B T: hint – an arrow that is free right now turns green.
 
 H MENUS AND BUTTONS
 B Game > Restart Level: play the level again from the start.
+B Game > Hint: shows in green an arrow that can fly off now.
 B Game > Dots On/Off: dots on the empty cells.
 B Game > About GeoArrows: version, copyright and licence. OK, Esc or
 C Enter close the window.
 B Game > Exit (F3): quits the game.
 B Level: first, previous, next or highest unlocked level.
-B The buttons below the menus: Restart Level and Next Level.
+B The buttons below the menus: Restart Level, Hint and Next Level.
 
 H LEVELS AND PROGRESS
 T Every level is fixed: a restart brings back the same arrows. The board
-T grows with every level (up to 16 x 12) and the arrows get longer. From
-T level 30 on the arrows get even longer, have more bends and block each
-T other more. A solved level unlocks the next one (up to 999). Progress
+T grows with every level and the arrows get longer. From level 30 on the
+T board keeps growing up to 32 x 24 (from level 102), it is filled almost
+T without gaps, and the arrows get even longer, have more bends and block
+T each other more. A solved level unlocks the next one (up to 999). Progress
 T is kept in GEOWORKS\STATE\GEOARREN.SAV.
 
 H TIPS

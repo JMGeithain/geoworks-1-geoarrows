@@ -13,12 +13,12 @@ $lang //= 'de';
 # Visible texts of menus and dialogs (GEOS charset: \x9a o-umlaut, \x9f
 # u-umlaut, \xa7 sz). Mnemonic = position of the underlined letter.
 my %T = $lang eq 'en' ? (
-    game=>'Game', restart=>'Restart Level', grid=>'Dots On/Off',
+    game=>'Game', restart=>'Restart Level', grid=>'Dots On/Off', hint=>'Hint',
     lvl=>'Level', first=>'First Level', prev=>'Previous Level', next=>'Next Level', max=>'Highest Level',
     help=>'Help', helpitem=>'GeoArrows Help', up=>'Page Up', down=>'Page Down',
     close=>'Close', info=>'About GeoArrows', quit=>'Exit',
 ) : (
-    game=>'Spiel', restart=>'Neu starten', grid=>'Raster ein/aus',
+    game=>'Spiel', restart=>'Neu starten', grid=>'Raster ein/aus', hint=>'Tipp',
     lvl=>'Level', first=>'Erstes Level', prev=>'Voriges Level', next=>"N\x8achstes Level", max=>"H\x9achstes Level",
     help=>'Hilfe', helpitem=>'Hilfe zu GeoArrows', up=>'Seite hoch', down=>'Seite runter',
     close=>"Schlie\xa7en", info=>"Info \x9fber GeoArrows", quit=>'Verlassen',
@@ -88,7 +88,7 @@ die "interface block differs from the SDK output\n" unless $check eq $res[3]{dat
 
 my ($filemenu,$filemenu_m,$filemenu_hints)=(0x2a,0x2c,0x2e);
 # Menu "Spiel": the actions go to the custom VisContent object.
-my @file_items=([$T{restart},0x0c20,0],[$T{grid},0x0c21,0]);
+my @file_items=([$T{restart},0x0c20,0],[$T{hint},0x0c22,0],[$T{grid},0x0c21,0]);
 my @file_chunks=map { [0x30+$_*4,0x32+$_*4] } 0..$#file_items;
 my ($fontmenu,$fontmenu_m,$fontmenu_hints)=(0x44,0x46,0x48);
 # Menu "Groesse": board sizes 5x5 to 13x13, each starts a new game.
@@ -147,12 +147,14 @@ my %chunks=(
 );
 # A real GEOS toolbar, with native GenTrigger buttons. GeoZeit uses the same
 # GenInteraction/GenTrigger pattern rather than drawing button-looking text.
-my @tools=([$T{restart},0x0c20],[$T{next},0x0c12]);
-$chunks{$tb}=[base(80,sibling=>[$I{grp},SAME_BLOCK],child=>[0x68,SAME_BLOCK],hints=>$tb_hints).pack('C',2),3];
+my @tools=([$T{restart},0x0c20],[$T{hint},0x0c22],[$T{next},0x0c12]);
+# Buttons from chunk 0x5c on (3 x 4 bytes, below the toolbar group at 0x74).
+my $tool0=0x5c;
+$chunks{$tb}=[base(80,sibling=>[$I{grp},SAME_BLOCK],child=>[$tool0,SAME_BLOCK],hints=>$tb_hints).pack('C',2),3];
 $chunks{$tb_hints}=[pack('vv',0x402b,4),2];
 for my $i (0..$#tools) {
     my ($label,$msg)=@{$tools[$i]};
-    my $th=0x68+4*$i; my $mh=$th+2;
+    my $th=$tool0+4*$i; my $mh=$th+2;
     my $sibling=$i<$#tools ? [$th+4,SAME_BLOCK] : [$tb|1,SAME_BLOCK];
     $chunks{$th}=[base(68,sibling=>$sibling,moniker=>$mh,states=>0xc004).pack('vvv',0x22,0x1000|$vis_res,$msg),7];
     $chunks{$mh}=[moniker($label,0xff),2];
@@ -214,7 +216,8 @@ $chunks{$Q{trig}}=[base(68,sibling=>[$Q{grp}|1,SAME_BLOCK],moniker=>$Q{mon},acce
 $chunks{$Q{mon}}=[moniker($T{quit},0),2];
 die "help chunks overlap the info dialog\n" if $H{clm}>=$info;
 die "game menu chunks overlap the size menu\n" if $file_chunks[-1][1]>=$fontmenu;
-die "size menu chunks overlap the toolbar\n" if $font_chunks[-1][1]>=0x68;
+die "size menu chunks overlap the toolbar\n" if $font_chunks[-1][1]>=$tool0;
+die "toolbar buttons overlap the toolbar group\n" if $tool0+4*$#tools+2>=$tb_hints;
 $chunks{$view_h}[0]=$view;
 my $chunk_count=($last_chunk+2-0x20)/2;
 $chunk_count++ if $chunk_count%2;

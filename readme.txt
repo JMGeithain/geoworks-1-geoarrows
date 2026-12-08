@@ -1,4 +1,4 @@
-GeoArrows EN for GeoWorks 1 - Version 1.1
+GeoArrows EN for GeoWorks 1 - Version 1.2
 =========================================
 
 Puzzle game: the board is full of arrows. A clicked arrow slides head
@@ -19,7 +19,7 @@ Controls
   G                  dots on/off
   F3                 exit
 
-Menus: Game (Restart Level, Dots On/Off, About, Exit), Level (First,
+Menus: Game (Restart Level, Hint, Dots On/Off, About, Exit), Level (First,
 Previous, Next, Highest), Help.
 
 999 levels. The board grows up to 16 x 12; from level 30 on the arrows get

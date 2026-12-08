@@ -6,28 +6,33 @@ mu.mem_write(0x3000*16+0xAE,(1).to_bytes(2,'little'))   # V_WIN = 1
 def callbp(name):
     mu.reg_write(UC_X86_REG_BP,0x55); call(name)
 DR=[0,-1,0,1]; DC=[1,0,-1,0]
+def wi(name,i): return int.from_bytes(mu.mem_read(CS*16+sym[name]+2*i,2),'little')
 def state():
     R,C=b('rows'),b('cols'); n=b('narrows')
     arrows=[]
     for a in range(n):
-        st,ln=b('astart',a),b('alen',a)
-        arrows.append([divmod(b('pool',st+j),C) for j in range(ln)])
+        st,ln=wi('astart',a),b('alen',a)
+        arrows.append([divmod(wi('pool',st+j),C) for j in range(ln)])
     owner=[b('owner',i) for i in range(R*C)]
     return R,C,arrows,owner
 def free(R,C,cells,owner):
-    (r0,c0),(r1,c1)=cells[-2],cells[-1]; dr,dc=r1-r0,c1-c0; r,c=r1+dr,c1+dc
+    r1,c1=cells[-1]; d=((b('cinfo',r1*C+c1)>>3)&7)-1
+    dr,dc=DR[d],DC[d]; r,c=r1+dr,c1+dc
     k=0
     while 0<=r<R and 0<=c<C:
         if owner[r*C+c]: return False,k
         r+=dr;c+=dc;k+=1
     return True,k
 import random
-for lv in list(range(1,41))+[50,60,90,120,200,500,999]:
+for lv in list(range(1,41))+[50,60,75,90,102,120,200,500,999]:
     ww('level',lv); ww('maxlevel',999); call('start_level')
     R,C,arrows,owner=state()
     used=sum(len(a) for a in arrows)
     for i,a in enumerate(arrows):
-        assert len(a)>=2
+        assert len(a)>=1
+        if len(a)>=2:
+            (p0,p1),(q0,q1)=a[-2],a[-1]; d=((b('cinfo',q0*C+q1)>>3)&7)-1
+            assert (DR[d],DC[d])==(q0-p0,q1-p1)
         for (r,c) in a: assert owner[r*C+c]==i+1
         for x,y in zip(a,a[1:]): assert abs(x[0]-y[0])+abs(x[1]-y[1])==1
     assert w('total')==used and b('alive')==len(arrows)
@@ -46,7 +51,7 @@ for lv in list(range(1,41))+[50,60,90,120,200,500,999]:
         assert b('hearts')==h
         gone.add(i)
     assert b('won')==1 and b('alive')==0 and w('removed')==w('total'), lv
-    if lv<=40 or lv%60==0:
+    if lv<=40 or lv in (50,60,75,90,102,120,200,500,999):
         print('level %3d: %2dx%2d pitch %d, %2d arrows, %3d/%3d cells filled, won ok'%(lv,C,R,w('pitch'),len(arrows),used,R*C))
 # bump test
 ww('level',12); call('start_level'); R,C,arrows,owner=state()
@@ -60,11 +65,20 @@ assert after==before and b('hearts')==2 and b('won')==0, 'bump'
 print('bump: arrow',i,'blocked after',k,'free cells -> hearts',b('hearts'),'board unchanged')
 setb('aid',i); callbp('fire'); setb('aid',i); callbp('fire')
 assert b('hearts')==0 and b('lost')==1; print('three bumps -> lost')
+# hint: the green arrow must be free, and firing it takes the colour off
+for lv in (5,30,102,500):
+    ww('level',lv); call('start_level'); R,C,arrows,owner=state()
+    callbp('show_hint'); h=b('hint')
+    assert h and free(R,C,arrows[h-1],owner)[0], ('hint',lv)
+    setb('aid',h-1); callbp('fire'); assert b('hint')==0 and b('hearts')==3
+print('hint ok')
 # renders
-for lv,name in ((1,'l1'),(12,'l12'),(30,'l30')):
+for lv,name in ((1,'l1'),(12,'l12'),(30,'l30'),(60,'l60'),(102,'l102')):
     ww('level',lv); call('start_level')
     if lv==12:
         setb('curvis',1)
+    if lv==102:
+        callbp('show_hint')
     calls.clear(); callbp('paint'); render(OUT+'/'+name+'.png')
 # won screen
 ww('level',3); call('start_level'); R,C,arrows,owner=state(); gone=set()
@@ -87,7 +101,7 @@ calls.clear(); callbp('paint'); render(OUT+'/lost.png')
 print('renders ok')
 # difficulty statistics: arrows free at the start, greedy rounds, bends
 print('level  size  arrows fill  free@start rounds avg.len bends/arrow')
-for lv in (1,10,20,29,30,40,60,90,120,200,500,999):
+for lv in (1,10,20,29,30,40,60,75,90,102,120,200,500,999):
     ww('level',lv); call('start_level'); R,C,arrows,owner=state()
     gone=set(); rounds=0; free0=None
     while len(gone)<len(arrows):

@@ -1,4 +1,4 @@
-# GeoArrows für GeoWorks 1 – Version 1.1
+# GeoArrows für GeoWorks 1 – Version 1.2
 
 *English edition: **GeoArrows EN** (`GEOARREN.GEO`), see [readme.txt](readme.txt).*
 
@@ -8,6 +8,27 @@ des [PC/GEOS 1 SDK](https://github.com/dnesbitt142/pcgeos-1-sdk-v2)
 eigene Umsetzung, Code wurde nicht übernommen.
 
 ![Level 30](docs/level30.png)
+
+## Neu in 1.2
+
+- **Größere Felder ab Level 30:** Das Feld wächst weiter, eine Spalte je 4
+  und eine Zeile je 6 Level, bis 32 × 24 (ab Level 102). Bei kleinen Zellen
+  werden die Pfeilspitzen steiler und die Animation schneller (1 Tick je
+  Schritt).
+- **Dichtere Füllung ab Level 30:** Nach dem Legen wachsen Pfeile am Schwanz
+  in freie Nachbarfelder hinein (bis 40 Felder lang), danach schließen Pfeile
+  aus zwei Feldern oder nur einer Spitze die Lücken, dann wachsen die
+  Schwänze noch einmal. Ein Feld darf nur dann zum neuen Schwanz werden, wenn
+  kein später gelegter Pfeil (und nicht der Pfeil selbst) mit der Spitze
+  darauf zielt – so bleibt jedes Level lösbar. Füllung im Emulator: 78–97 %
+  (vorher etwa 70 %), Pfeile im Mittel 8–10 Felder mit 4–5 Haken bei
+  32 × 24.
+- **Tipp:** Knopf **Tipp**, Menü **Spiel ▸ Tipp** oder Taste **T** färbt einen
+  Pfeil grün, der gerade frei hinausfliegen kann. Beliebig oft nutzbar.
+- Intern: Feldnummern und Pool als Wörter (bis 768 Felder), höchstens 250
+  Pfeile.
+
+![Level 102](docs/level102.png)
 
 ## Neu in 1.1
 
@@ -45,21 +66,22 @@ an.
 | **R** | Level neu starten |
 | **N** / **P** | nächstes (wenn freigeschaltet) / voriges Level |
 | **G** | Raster (Punkte auf leeren Feldern) ein/aus |
+| **T** | Tipp: ein freier Pfeil wird grün |
 
 Native GeoWorks-Menüs:
 
-- **Spiel**: Neu starten, Raster ein/aus, Info über GeoArrows, Verlassen F3
+- **Spiel**: Neu starten, Tipp, Raster ein/aus, Info über GeoArrows, Verlassen F3
 - **Level**: Erstes Level, Voriges Level, Nächstes Level, Höchstes Level
 - **Hilfe ▸ Hilfe zu GeoArrows**: echtes Hilfefenster (Text in
   `tools/help_de.txt` bzw. `tools/help_en.txt`), schließt mit Esc
 
-Darunter eine Knopfleiste mit **Neu starten** und **Nächstes Level**. Rechts
+Darunter eine Knopfleiste mit **Neu starten**, **Tipp** und **Nächstes Level**. Rechts
 stehen Level, Herzen, verbleibende Pfeile und ein Fortschrittsbalken.
 
 ## Level und Spielstand
 
-Level 1 hat 5 × 4 Felder; das Feld wächst bis 16 × 12 (ab Level 25), die
-Pfeile werden länger; ab Level 30 steigt die Schwierigkeit weiter (siehe
+Level 1 hat 5 × 4 Felder; das Feld wächst bis 16 × 12 (ab Level 25) und ab
+Level 30 weiter bis 32 × 24 (ab Level 102), die Pfeile werden länger; ab Level 30 steigt die Schwierigkeit weiter (siehe
 oben). Jedes Level entsteht aus einem festen Startwert, ein
 Neustart bringt also dieselben Pfeile zurück. Ein gelöstes Level schaltet
 das nächste frei (bis Level 999). Der Spielstand (höchstes freigeschaltetes
@@ -97,7 +119,7 @@ nasm -f bin -I $SDK/tools/ensemble12/ -I app/ t.nasm -o ga.bin
 python3 tests/run_tests.py ga.bin ga.map .
 ```
 
-Geprüft werden Level 1–40, 50, 60, 90, 120, 200, 500 und 999 (alle Pfeile zusammenhängend,
+Geprüft werden Level 1–40, 50, 60, 75, 90, 102, 120, 200, 500 und 999 (alle Pfeile zusammenhängend,
 lösbar, im Emulator vollständig geleert), das Anstoßen (Herz weg, Feld
 unverändert), das Verlieren nach drei Fehlern und die Zeichnung. Am Ende
 steht eine Tabelle zur Schwierigkeit (Länge, Haken, frei beim Start, Runden).
@@ -109,11 +131,13 @@ starten und im GeoManager **GeoArrows** bzw. **GeoArrows EN** doppelklicken.
 
 ## Stand
 
-Version 1.1 (Build `20261208-GARR3`). Version 1.0 (Build GARR2) ist in
-GeoWorks 1.28 geprüft (Level 2, 13 und 16 gespielt, Anzeige rechts mit
-Abstand zum Fensterrand). Die schwereren Level ab 30 und die englische
-Ausgabe sind im 8086-Emulator geprüft (Level 1–40, 50, 60, 90, 120, 200, 500
-und 999 vollständig geleert), in GeoWorks 1.28 noch nicht. Annahmen im Code:
+Version 1.2 (Build `20261209-GARR4`). Version 1.0 (Build GARR2) ist in
+GeoWorks 1.28 geprüft (Level 2, 13 und 16 gespielt). Die großen, dichten
+Level ab 30, der Tipp und die englische Ausgabe sind im 8086-Emulator
+geprüft (Level 1–40, 50, 60, 75, 90, 102, 120, 200, 500 und 999 vollständig
+geleert; Tipp zeigt immer einen freien Pfeil), in GeoWorks 1.28 noch nicht.
+Das Erzeugen eines 32 × 24-Levels braucht etwa 18 Mio. 8086-Befehle.
+Annahmen im Code:
 
 - Die Animation zeichnet Bild für Bild mit einem eigenen GState
   (`MSG_VIS_VUP_CREATE_GSTATE`, wie das Neuzeichnen in Net) und wartet

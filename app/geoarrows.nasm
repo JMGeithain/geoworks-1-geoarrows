@@ -34,11 +34,12 @@
 %define PX 392                      ; side panel
 %define VIEW_W 640                  ; build.sh, project.json
 %define VIEW_H 360
-%define MAXR 12
-%define MAXC 16
+%define MAXR 24
+%define MAXC 32
 %define MAXN MAXR*MAXC
-%define MAXA 96
-%define MAXP 64
+%define MAXA 250                    ; owner[] holds arrow number + 1 in a byte
+%define MAXP 128
+%define MAXLEN 40                   ; longest arrow after the tails grew
 %define MAXW 24
 %define MAXLEVEL 999
 %define BAR_W 160
@@ -56,6 +57,7 @@
 %define C_ARROW  C_BLACK
 %define C_MOVE   C_LBLUE
 %define C_HIT    C_LRED
+%define C_HINT   C_GREEN
 
 ; Process data, same layout as the SDK application template / Net.
 %define V_WIN     0xAE
@@ -100,13 +102,13 @@ G1_METHOD 0x0c03, info_menu
 G1_METHOD 0x0c04, info_ok
 vis_class_table:
  db 'G1VISCLS'
- dw 10
+ dw 11
  dw 0x2071,0x0049,0x007b,0x00c3
  dw 0x0c10,0x0c11,0x0c12,0x0c13
- dw 0x0c20,0x0c21
+ dw 0x0c20,0x0c21,0x0c22
  dw vis_draw,vis_exposed,vis_kbd_char,vis_start_select
  dw m_first,m_prev,m_next,m_max
- dw m_restart,m_grid
+ dw m_restart,m_grid,m_hint
 
 app_open:
  push es
@@ -344,7 +346,7 @@ info_tab:
  db 'GeoArrows',0
  db 12
  dw 24
- db 'Version 1.1',0
+ db 'Version 1.2',0
  db 1
  dw 46
 %ifdef LANG_EN
@@ -391,7 +393,7 @@ info_tab:
 %endif
  db 10
  dw 242
- db 'Build: 20261208-GARR3',0
+ db 'Build: 20261209-GARR4',0
  db 0
 
 ; ---------------------------------------------------------------- menus
@@ -425,6 +427,10 @@ m_done:
 m_restart:
  VIS_ENTER
  jmp m_restart_body
+m_hint:
+ VIS_ENTER
+ call show_hint
+ jmp vis_ret
 m_grid:
  VIS_ENTER
  xor byte [cs:grid],1
@@ -507,7 +513,12 @@ vis_kbd_char:
  je .prev
  cmp al,'g'
  je .grid
+ cmp al,'t'
+ je .hint
  jmp .pass
+.hint:
+ call show_hint
+ jmp .eaten
 .up:
  cmp byte [cs:curvis],0
  je .show
@@ -741,6 +752,9 @@ gs_restore:
 
 sleep:
  mov ax,ANIM_TICKS
+ cmp word [cs:pitch],16
+ jae sleep_ax
+ dec ax                          ; small cells: one tick per step
 sleep_ax:
  KCALL 184                       ; TimerSleep
  ret
@@ -822,16 +836,17 @@ dir_to:
  ret
 
 ; ---------------------------------------------------------------- levels
-; Level 1 has 5 x 4 cells, the board grows up to 16 x 12; arrows get longer.
+; Level 1 has 5 x 4 cells, the board grows to 16 x 12 (level 25) and from
+; level 30 on further to 32 x 24 (level 102); arrows get longer.
 set_level_geometry:
  mov ax,[cs:level]
  dec ax
  mov bx,ax
  shr ax,1
  add ax,5
- cmp ax,MAXC
+ cmp ax,16
  jbe .c
- mov ax,MAXC
+ mov ax,16
 .c:
  mov [cs:cols],al
  mov ax,bx
@@ -840,11 +855,36 @@ set_level_geometry:
  mov cx,3
  div cx
  add ax,4
- cmp ax,MAXR
+ cmp ax,12
  jbe .r
- mov ax,MAXR
+ mov ax,12
 .r:
  mov [cs:rows],al
+ ; from level 30 on the board keeps growing: one column per 4 levels, one
+ ; row per 6 levels, up to 32 x 24 (level 102)
+ mov ax,[cs:level]
+ sub ax,30
+ jb .small
+ push ax
+ shr ax,1
+ shr ax,1
+ add ax,16
+ cmp ax,MAXC
+ jbe .c2
+ mov ax,MAXC
+.c2:
+ mov [cs:cols],al
+ pop ax
+ xor dx,dx
+ mov cx,6
+ div cx
+ add ax,12
+ cmp ax,MAXR
+ jbe .r2
+ mov ax,MAXR
+.r2:
+ mov [cs:rows],al
+.small:
  mov ax,[cs:level]
  xor dx,dx
  mov cx,3
@@ -987,6 +1027,7 @@ start_level:
  mov byte [cs:hearts],3
  mov byte [cs:won],0
  mov byte [cs:lost],0
+ mov byte [cs:hint],0
  mov byte [cs:curvis],0
  mov byte [cs:anim],0
  mov al,[cs:rows]
@@ -1157,9 +1198,259 @@ generate:
  jb .unmark
  jmp .loop
 .done:
+ cmp word [cs:level],30
+ jb .counted
+ call extend_tails
+ call fill_gaps
+ call extend_tails
+.counted:
  mov al,[cs:narrows]
  mov [cs:alive],al
  mov word [cs:removed],0
+ ret
+
+; Level 30 and up: close the gaps left by the random walks with arrows of
+; two cells - or of one cell, just a head - wherever the line in front of
+; the head is free. Laid last, they
+; can go first - but they stand in the way of the arrows laid earlier.
+fill_gaps:
+ mov word [cs:fidx],0
+.cell:
+ mov bx,[cs:fidx]
+ cmp bx,[cs:nn]
+ jae .ret
+ cmp byte [cs:narrows],MAXA
+ jae .ret
+ cmp byte [cs:owner+bx],0
+ jne .next
+ mov ax,bx
+ div byte [cs:cols]
+ mov [cs:fr],al
+ mov [cs:fc],ah
+ mov byte [cs:fd],0
+.dir:
+ mov al,[cs:fr]
+ mov ah,[cs:fc]
+ mov dl,[cs:fd]
+ call step
+ call onboard
+ jc .nextdir
+ mov [cs:tmp_r],al
+ mov [cs:tmp_c],ah
+ call idx_of
+ cmp byte [cs:owner+bx],0
+ jne .nextdir
+ mov al,[cs:tmp_r]               ; tail = this cell, head = neighbour
+ mov ah,[cs:tmp_c]
+ mov dl,[cs:fd]
+ call ray_free
+ jnc .take1
+ mov al,[cs:fr]                  ; tail = neighbour, head = this cell
+ mov ah,[cs:fc]
+ mov dl,[cs:fd]
+ add dl,2
+ and dl,3
+ call ray_free
+ jnc .take2
+.nextdir:
+ inc byte [cs:fd]
+ cmp byte [cs:fd],4
+ jb .dir
+ ; no pair fits: an arrow of one cell (just the head)
+ mov byte [cs:fd],0
+.single:
+ mov al,[cs:fr]
+ mov ah,[cs:fc]
+ mov dl,[cs:fd]
+ call ray_free
+ jnc .take0
+ inc byte [cs:fd]
+ cmp byte [cs:fd],4
+ jb .single
+.next:
+ inc word [cs:fidx]
+ jmp .cell
+.take0:
+ mov al,[cs:fr]
+ mov [cs:wr],al
+ mov al,[cs:fc]
+ mov [cs:wc],al
+ mov al,[cs:fd]
+ mov [cs:wsdir],al
+ mov byte [cs:wlen],1
+ call commit_walk
+ jmp .next
+.take1:
+ mov al,[cs:fr]
+ mov [cs:wr],al
+ mov al,[cs:fc]
+ mov [cs:wc],al
+ mov al,[cs:tmp_r]
+ mov [cs:wr+1],al
+ mov al,[cs:tmp_c]
+ mov [cs:wc+1],al
+ jmp .commit
+.take2:
+ mov al,[cs:tmp_r]
+ mov [cs:wr],al
+ mov al,[cs:tmp_c]
+ mov [cs:wc],al
+ mov al,[cs:fr]
+ mov [cs:wr+1],al
+ mov al,[cs:fc]
+ mov [cs:wc+1],al
+.commit:
+ mov byte [cs:wlen],2
+ call commit_walk
+ jmp .next
+.ret:
+ ret
+
+; Level 30 and up: an empty cell next to the tail of an arrow becomes its
+; new tail - if no arrow laid after it (or the arrow itself) points its head
+; at that cell. Arrows laid later leave earlier, while this one is still
+; there, so their lines must stay clear; earlier ones leave after it.
+; Repeats until nothing changes.
+extend_tails:
+.pass:
+ mov byte [cs:fchg],0
+ mov word [cs:fidx],0
+.cell:
+ mov bx,[cs:fidx]
+ cmp bx,[cs:nn]
+ jae .endpass
+ cmp byte [cs:owner+bx],0
+ jne .next
+ mov ax,bx
+ div byte [cs:cols]
+ mov [cs:fr],al
+ mov [cs:fc],ah
+ call heads_at
+ mov byte [cs:fd],0
+.nb:
+ mov al,[cs:fr]
+ mov ah,[cs:fc]
+ mov dl,[cs:fd]
+ call step
+ call onboard
+ jc .nbn
+ call idx_of
+ mov al,[cs:owner+bx]
+ or al,al
+ jz .nbn
+ cmp al,[cs:fmax]
+ jbe .nbn
+ mov [cs:nbidx],bx
+ dec al
+ mov [cs:fid],al
+ call arrow_load
+ cmp byte [cs:plen],MAXLEN
+ jae .nbn
+ mov byte [cs:wk],0
+ call pool_cell
+ cmp bx,[cs:nbidx]               ; is the neighbour its tail?
+ jne .nbn
+ call insert_tail
+ mov byte [cs:fchg],1
+ jmp .next
+.nbn:
+ inc byte [cs:fd]
+ cmp byte [cs:fd],4
+ jb .nb
+.next:
+ inc word [cs:fidx]
+ jmp .cell
+.endpass:
+ cmp byte [cs:fchg],0
+ jne .pass
+ ret
+
+; fmax = highest owner value (arrow number + 1) of the heads that point at
+; cell fr/fc from any distance, 0 if none
+heads_at:
+ mov byte [cs:fmax],0
+ mov byte [cs:fk],0
+.dir:
+ mov al,[cs:fr]
+ mov ah,[cs:fc]
+.walk:
+ mov dl,[cs:fk]
+ call step
+ call onboard
+ jc .ndir
+ push ax
+ call idx_of
+ pop ax
+ mov dl,[cs:cinfo+bx]
+ test dl,0x40
+ jz .walk
+ mov cl,3
+ shr dl,cl
+ and dl,7
+ dec dl                          ; head direction
+ mov cl,[cs:fk]
+ add cl,2
+ and cl,3                        ; pointing back at the cell?
+ cmp dl,cl
+ jne .walk
+ mov dl,[cs:owner+bx]
+ cmp dl,[cs:fmax]
+ jbe .walk
+ mov [cs:fmax],dl
+ jmp .walk
+.ndir:
+ inc byte [cs:fk]
+ cmp byte [cs:fk],4
+ jb .dir
+ ret
+
+; Make cell fidx the new tail of arrow fid (old tail nbidx, direction fd
+; from the new to the old tail): open a slot at the start of its block in
+; pool[], shift the blocks of the later arrows.
+insert_tail:
+ mov si,[cs:poolpos]
+ shl si,1
+ mov di,[cs:pstart]
+ shl di,1
+.shift:
+ cmp si,di
+ jbe .slot
+ mov ax,[cs:pool+si-2]
+ mov [cs:pool+si],ax
+ sub si,2
+ jmp .shift
+.slot:
+ mov ax,[cs:fidx]
+ mov [cs:pool+di],ax
+ inc word [cs:poolpos]
+ inc word [cs:total]
+ mov bl,[cs:fid]
+ xor bh,bh
+ inc byte [cs:alen+bx]
+.later:
+ inc bx
+ cmp bl,[cs:narrows]
+ jae .cells
+ shl bx,1
+ inc word [cs:astart+bx]
+ shr bx,1
+ jmp .later
+.cells:
+ mov bx,[cs:fidx]
+ mov al,[cs:fid]
+ inc al
+ mov [cs:owner+bx],al
+ mov al,[cs:fd]                  ; new tail: next cell in direction fd
+ inc al
+ mov cl,3
+ shl al,cl
+ mov [cs:cinfo+bx],al
+ mov bx,[cs:nbidx]               ; old tail: previous cell opposite to fd
+ mov al,[cs:fd]
+ add al,2
+ and al,3
+ inc al
+ or [cs:cinfo+bx],al
  ret
 
 ; AL/AH = head, DL = direction. CF = 1 when a cell up to the edge is taken.
@@ -1223,7 +1514,9 @@ commit_walk:
  mov bl,[cs:narrows]
  xor bh,bh
  mov ax,[cs:poolpos]
- mov [cs:astart+bx],al
+ shl bx,1
+ mov [cs:astart+bx],ax
+ shr bx,1
  mov al,[cs:wlen]
  mov [cs:alen+bx],al
  xor ah,ah
@@ -1257,11 +1550,15 @@ commit_walk:
  call dir_to
  jmp .setnext
 .head:
+ mov al,[cs:wsdir]               ; arrow of one cell: direction given
+ cmp byte [cs:wlen],1
+ je .onecell
  mov al,[cs:wr+bx-2]
  mov ah,[cs:wc+bx-2]
  mov dl,[cs:wr+bx-1]
  mov dh,[cs:wc+bx-1]
  call dir_to
+.onecell:
  or byte [cs:winfo],0x40
 .setnext:
  inc al
@@ -1279,7 +1576,8 @@ commit_walk:
  mov al,[cs:winfo]
  mov [cs:cinfo+bx],al
  mov si,[cs:poolpos]
- mov [cs:pool+si],bl
+ shl si,1
+ mov [cs:pool+si],bx
  inc word [cs:poolpos]
  inc byte [cs:wk]
  mov al,[cs:wk]
@@ -1292,23 +1590,22 @@ commit_walk:
 ; Arrow aid starts. path[] holds its cells (tail ... head) followed by the
 ; cells in front of its head; the arrow always covers path[lo .. lo+len-1].
 fire:
+ call hint_off
  mov bl,[cs:aid]
  xor bh,bh
  mov al,[cs:alen+bx]
  mov [cs:plen],al
- mov al,[cs:astart+bx]
- mov [cs:pstart],al
+ shl bx,1
+ mov ax,[cs:astart+bx]
+ mov [cs:pstart],ax
  mov byte [cs:wk],0
 .cells:
- mov bl,[cs:pstart]
- add bl,[cs:wk]
- xor bh,bh
- mov al,[cs:pool+bx]
- xor ah,ah
- mov bl,al
+ call pool_cell
+ mov ax,bx
  div byte [cs:cols]
  mov dl,[cs:cinfo+bx]
  mov bl,[cs:wk]
+ xor bh,bh
  mov [cs:pr+bx],al
  mov [cs:pc+bx],ah
  mov [cs:hinfo],dl
@@ -1442,6 +1739,99 @@ path_add:
 .full:
  ret
 
+; ---------------------------------------------------------------- hint
+; Shows (green) the first arrow that can leave the board right now.
+show_hint:
+ cmp byte [cs:won],0
+ jne .ret
+ cmp byte [cs:lost],0
+ jne .ret
+ call hint_off
+ mov byte [cs:haid],0
+.l:
+ mov al,[cs:haid]
+ cmp al,[cs:narrows]
+ jae .ret
+ call arrow_load
+ mov byte [cs:wk],0
+ call pool_cell
+ mov al,[cs:haid]
+ inc al
+ cmp [cs:owner+bx],al            ; still on the board?
+ jne .next
+ mov al,[cs:plen]
+ dec al
+ mov [cs:wk],al
+ call pool_cell                  ; head
+ mov dl,[cs:cinfo+bx]
+ mov cl,3
+ shr dl,cl
+ and dl,7
+ dec dl
+ mov ax,bx
+ div byte [cs:cols]
+ call ray_free
+ jc .next
+ mov al,[cs:haid]
+ inc al
+ mov [cs:hint],al
+ jmp draw_arrow_cells
+.next:
+ inc byte [cs:haid]
+ jmp .l
+.ret:
+ ret
+
+; Takes the green colour off the hinted arrow again.
+hint_off:
+ mov al,[cs:hint]
+ or al,al
+ jz .ret
+ mov byte [cs:hint],0
+ dec al
+ call arrow_load
+ jmp draw_arrow_cells
+.ret:
+ ret
+
+; AL = arrow number -> pstart, plen
+arrow_load:
+ mov bl,al
+ xor bh,bh
+ mov al,[cs:alen+bx]
+ mov [cs:plen],al
+ shl bx,1
+ mov ax,[cs:astart+bx]
+ mov [cs:pstart],ax
+ ret
+
+; repaint the cells of the arrow at pool[pstart], plen cells
+draw_arrow_cells:
+ call gs_begin
+ jc .ret
+ mov byte [cs:wk],0
+.l:
+ call pool_cell
+ mov ax,bx
+ div byte [cs:cols]
+ call draw_cell_rc
+ inc byte [cs:wk]
+ mov al,[cs:wk]
+ cmp al,[cs:plen]
+ jb .l
+ call gs_end
+.ret:
+ ret
+
+; BX = cell index of cell wk of the arrow starting at pool[pstart]
+pool_cell:
+ mov bl,[cs:wk]
+ xor bh,bh
+ add bx,[cs:pstart]
+ shl bx,1
+ mov bx,[cs:pool+bx]
+ ret
+
 ; free the cells of arrow aid / give them back
 set_owner_zero:
  mov byte [cs:tmp_r],0
@@ -1453,10 +1843,7 @@ set_owner_back:
 set_owner:
  mov byte [cs:wk],0
 .l:
- mov bl,[cs:pstart]
- add bl,[cs:wk]
- xor bh,bh
- mov bl,[cs:pool+bx]
+ call pool_cell
  mov al,[cs:tmp_r]
  mov [cs:owner+bx],al
  inc byte [cs:wk]
@@ -1561,13 +1948,7 @@ draw_path_cell:
  call dir_to
  jmp .next
 .ishead:
- xor bh,bh
- mov bl,[cs:pk]
- mov al,[cs:pr+bx-1]
- mov ah,[cs:pc+bx-1]
- mov dl,[cs:pr+bx]
- mov dh,[cs:pc+bx]
- call dir_to
+ mov al,[cs:hdir]                ; the head always moves straight on
  or byte [cs:pinfo],0x40
 .next:
  inc al
@@ -1682,6 +2063,11 @@ draw_cell_rc:
  mov al,[cs:cinfo+bx]
  mov [cs:pinfo],al
  mov byte [cs:pcol],C_ARROW
+ mov al,[cs:owner+bx]
+ cmp al,[cs:hint]
+ jne .colour
+ mov byte [cs:pcol],C_HINT
+.colour:
  call draw_piece
  jmp draw_cursor
 .empty:
@@ -1825,7 +2211,10 @@ head_tri:
  mov ax,[cs:tt]
  cmp ax,[cs:headlen]
  jae .done
+ cmp word [cs:pitch],20
+ jb .steep                       ; small cells: 45 degree head
  shr ax,1
+.steep:
  mov [cs:thalf],ax
  mov al,[cs:tdir]
  cmp al,0
@@ -2278,7 +2667,7 @@ hints:
  LINE 'off past its head.'
  LINE 'Arrow keys: choose a cell'
  LINE 'Space: send the arrow'
- LINE 'R: restart   G: dots'
+ LINE 'R: restart G: dots T: hint'
  LINE 'N / P: next / prev. level'
  LINE 'A crash costs one heart.'
  LINE 'Goal: clear the board.'
@@ -2305,7 +2694,7 @@ hints:
  LINE 'er fliegt zur Spitze hinaus.'
  LINE 'Pfeiltasten: Feld w',0x8A,'hlen'
  LINE 'Leertaste: losschicken'
- LINE 'R: neu starten  G: Raster'
+ LINE 'R: neu  G: Raster  T: Tipp'
  LINE 'N / P: Level vor / zur',0x9F,'ck'
  LINE 'Ansto',0xA7,'en kostet ein Herz.'
  LINE 'Ziel: Spielfeld leeren.'
@@ -2379,8 +2768,20 @@ wnd:      db 0
 wk:       db 0
 winfo:    db 0
 aid:      db 0
+haid:     db 0
+hint:     db 0
+fidx:     dw 0
+fr:       db 0
+fc:       db 0
+fd:       db 0
+wsdir:    db 0
+fchg:     db 0
+fmax:     db 0
+fk:       db 0
+fid:      db 0
+nbidx:    dw 0
 plen:     db 0
-pstart:   db 0
+pstart:   dw 0
 ptot:     db 0
 hinfo:    db 0
 hdir:     db 0
@@ -2411,11 +2812,11 @@ wr:       times MAXW db 0
 wc:       times MAXW db 0
 pr:       times MAXP db 0
 pc:       times MAXP db 0
-astart:   times MAXA db 0
+astart:   times MAXA dw 0
 alen:     times MAXA db 0
 owner:    times MAXN db 0
 cinfo:    times MAXN db 0
-pool:     times MAXN db 0
+pool:     times MAXN dw 0
 %include "berkwidth.inc"
 %include "logo.inc"
 G1_FINISH

@@ -29,20 +29,23 @@ B R: das Level neu starten (wieder mit drei Herzen).
 B N: nächstes Level (wenn es schon freigeschaltet ist).
 B P: voriges Level.
 B G: Raster (Punkte auf leeren Feldern) ein- und ausschalten.
+B T: Tipp – ein Pfeil, der gerade frei ist, wird grün.
 
 H MENÜS UND KNÖPFE
 B Spiel > Neu starten: das Level noch einmal von vorn.
+B Spiel > Tipp: zeigt grün einen Pfeil, der jetzt hinausfliegen kann.
 B Spiel > Raster ein/aus: Punkte auf den leeren Feldern.
 B Spiel > Info über GeoArrows: Version, Copyright und Lizenz. OK, Esc
 C oder Enter schließen das Fenster.
 B Spiel > Verlassen (F3): beendet das Spiel.
 B Level: erstes, voriges, nächstes oder höchstes freigeschaltetes Level.
-B Die Knöpfe unter den Menüs: Neu starten und Nächstes Level.
+B Die Knöpfe unter den Menüs: Neu starten, Tipp und Nächstes Level.
 
 H LEVEL UND SPIELSTAND
 T Jedes Level ist fest: ein Neustart bringt dieselben Pfeile zurück. Mit
-T jedem Level wird das Feld größer (bis 16 x 12) und die Pfeile werden
-T länger. Ab Level 30 werden die Pfeile noch länger, haben mehr Haken und
+T jedem Level wird das Feld größer und die Pfeile werden länger. Ab Level
+T 30 wächst das Feld weiter bis 32 x 24 (ab Level 102), es ist fast lückenlos
+T gefüllt, und die Pfeile werden noch länger, haben mehr Haken und
 T blockieren sich stärker gegenseitig. Ein geschafftes Level schaltet das
 T nächste frei (bis Level 999). Der Spielstand
 T steht in GEOWORKS\STATE\GEOARROW.SAV.
