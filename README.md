@@ -131,11 +131,11 @@ starten und im GeoManager **GeoArrows** bzw. **GeoArrows EN** doppelklicken.
 
 ## Stand
 
-Version 1.2 (Build `20261209-GARR4`). Version 1.0 (Build GARR2) ist in
-GeoWorks 1.28 geprüft (Level 2, 13 und 16 gespielt). Die großen, dichten
-Level ab 30, der Tipp und die englische Ausgabe sind im 8086-Emulator
-geprüft (Level 1–40, 50, 60, 75, 90, 102, 120, 200, 500 und 999 vollständig
-geleert; Tipp zeigt immer einen freien Pfeil), in GeoWorks 1.28 noch nicht.
+Version 1.2 (Build `20261209-GARR4`), in GeoWorks 1.28 geprüft (Level 41
+gespielt: großes, dichtes Feld, Knopfleiste mit Neu starten / Tipp /
+Nächstes Level). Im 8086-Emulator außerdem Level 1–40, 50, 60, 75, 90, 102,
+120, 200, 500 und 999 vollständig geleert, Tipp zeigt immer einen freien
+Pfeil; englische Ausgabe dort ebenso geprüft.
 Das Erzeugen eines 32 × 24-Levels braucht etwa 18 Mio. 8086-Befehle.
 Annahmen im Code:
 
