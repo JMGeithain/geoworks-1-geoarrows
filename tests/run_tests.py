@@ -22,7 +22,7 @@ def free(R,C,cells,owner):
         r+=dr;c+=dc;k+=1
     return True,k
 import random
-for lv in list(range(1,41))+[60,120,999]:
+for lv in list(range(1,41))+[50,60,90,120,200,500,999]:
     ww('level',lv); ww('maxlevel',999); call('start_level')
     R,C,arrows,owner=state()
     used=sum(len(a) for a in arrows)
@@ -85,3 +85,18 @@ i=[x for x in range(len(arrows)) if owner[arrows[x][0][0]*C+arrows[x][0][1]] and
 setb('aid',i); callbp('fire')
 calls.clear(); callbp('paint'); render(OUT+'/lost.png')
 print('renders ok')
+# difficulty statistics: arrows free at the start, greedy rounds, bends
+print('level  size  arrows fill  free@start rounds avg.len bends/arrow')
+for lv in (1,10,20,29,30,40,60,90,120,200,500,999):
+    ww('level',lv); call('start_level'); R,C,arrows,owner=state()
+    gone=set(); rounds=0; free0=None
+    while len(gone)<len(arrows):
+        cand=[i for i in range(len(arrows)) if i not in gone and free(R,C,arrows[i],owner)[0]]
+        if free0 is None: free0=len(cand)
+        for i in cand:
+            gone.add(i)
+            for (r,c) in arrows[i]: owner[r*C+c]=0
+        rounds+=1
+    bends=sum(sum(1 for a,b2,c2 in zip(a1,a1[1:],a1[2:]) if (b2[0]-a[0],b2[1]-a[1])!=(c2[0]-b2[0],c2[1]-b2[1])) for a1 in arrows)
+    used=sum(len(a) for a in arrows)
+    print('%5d %2dx%2d %5d %4d%% %6d %8d %7.1f %7.1f'%(lv,C,R,len(arrows),100*used//(R*C),free0,rounds,used/len(arrows),bends/len(arrows)))

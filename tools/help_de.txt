@@ -42,7 +42,9 @@ B Die Knöpfe unter den Menüs: Neu starten und Nächstes Level.
 H LEVEL UND SPIELSTAND
 T Jedes Level ist fest: ein Neustart bringt dieselben Pfeile zurück. Mit
 T jedem Level wird das Feld größer (bis 16 x 12) und die Pfeile werden
-T länger. Ein geschafftes Level schaltet das nächste frei. Der Spielstand
+T länger. Ab Level 30 werden die Pfeile noch länger, haben mehr Haken und
+T blockieren sich stärker gegenseitig. Ein geschafftes Level schaltet das
+T nächste frei (bis Level 999). Der Spielstand
 T steht in GEOWORKS\STATE\GEOARROW.SAV.
 
 H TIPPS

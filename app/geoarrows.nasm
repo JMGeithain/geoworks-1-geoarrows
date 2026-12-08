@@ -39,7 +39,7 @@
 %define MAXN MAXR*MAXC
 %define MAXA 96
 %define MAXP 64
-%define MAXW 16
+%define MAXW 24
 %define MAXLEVEL 999
 %define BAR_W 160
 %define ANIM_TICKS 2                ; 60 ticks per second
@@ -344,7 +344,7 @@ info_tab:
  db 'GeoArrows',0
  db 12
  dw 24
- db 'Version 1.0',0
+ db 'Version 1.1',0
  db 1
  dw 46
 %ifdef LANG_EN
@@ -391,7 +391,7 @@ info_tab:
 %endif
  db 10
  dw 242
- db 'Build: 20261208-GARR2',0
+ db 'Build: 20261208-GARR3',0
  db 0
 
 ; ---------------------------------------------------------------- menus
@@ -850,11 +850,63 @@ set_level_geometry:
  mov cx,3
  div cx
  add ax,4
- cmp ax,MAXW-4
+ cmp ax,12
  jbe .w
- mov ax,MAXW-4
+ mov ax,12
 .w:
  mov [cs:maxlen],al
+ ; from level 30 on: longer arrows, more bends, heads pointing further
+ ; into the board (so later arrows block them)
+ mov byte [cs:turnp],2           ; up to level 29: 2 in 5 (as in 1.0)
+ mov byte [cs:turnmod],5
+ mov byte [cs:minray],0
+ mov byte [cs:minlen],2
+ mov ax,[cs:level]
+ sub ax,30
+ jb .easy
+ push ax
+ mov cl,3
+ shr ax,cl                       ; +1 per 8 levels
+ add ax,12
+ cmp ax,MAXW-4
+ jbe .w2
+ mov ax,MAXW-4
+.w2:
+ mov [cs:maxlen],al
+ pop ax
+ push ax
+ xor dx,dx
+ mov cx,20
+ div cx
+ add ax,4                        ; minimum length 4 ... 8
+ cmp ax,8
+ jbe .l3
+ mov ax,8
+.l3:
+ mov [cs:minlen],al
+ pop ax
+ push ax
+ xor dx,dx
+ mov cx,15
+ div cx
+ add ax,5                        ; turn chance 5/10 ... 7/10
+ cmp ax,7
+ jbe .t3
+ mov ax,7
+.t3:
+ mov [cs:turnp],al
+ mov byte [cs:turnmod],10
+ pop ax
+ xor dx,dx
+ mov cx,30
+ div cx
+ add ax,3                        ; free cells in front of the head 3 ... 6
+ cmp ax,6
+ jbe .m3
+ mov ax,6
+.m3:
+ mov [cs:minray],al
+.easy:
  mov al,[cs:rows]
  mul byte [cs:cols]
  mov [cs:nn],ax
@@ -985,10 +1037,11 @@ generate:
  mov byte [cs:owner+bx],0xff     ; mark the walk
  mov byte [cs:wlen],1
  mov bl,[cs:maxlen]
- dec bl
+ sub bl,[cs:minlen]
+ inc bl
  xor bh,bh
  call rand_below
- add al,2
+ add al,[cs:minlen]
  mov [cs:wtarget],al
  call rand
  and ah,3
@@ -997,9 +1050,10 @@ generate:
  mov al,[cs:wlen]
  cmp al,[cs:wtarget]
  jae .walked
- mov bx,5
- call rand_below                 ; two in five: turn
- cmp ax,2
+ mov bl,[cs:turnmod]
+ xor bh,bh
+ call rand_below                 ; turn with chance turnp / turnmod
+ cmp al,[cs:turnp]
  jae .straight
  call rand
  mov al,1
@@ -1048,6 +1102,17 @@ generate:
 .walked:
  cmp byte [cs:wlen],2
  jb .reject
+ ; level 30 and up: during the first three quarters of the attempts only
+ ; walks of at least minlen cells
+ mov ax,[cs:nn]
+ mov cl,3
+ shl ax,cl
+ cmp [cs:tries],ax
+ jb .longenough
+ mov al,[cs:wlen]
+ cmp al,[cs:minlen]
+ jb .reject
+.longenough:
  ; head = last cell
  mov bl,[cs:wlen]
  xor bh,bh
@@ -1099,6 +1164,7 @@ generate:
 
 ; AL/AH = head, DL = direction. CF = 1 when a cell up to the edge is taken.
 ray_free:
+ mov word [cs:raylen],0
 .l:
  call step
  call onboard
@@ -1110,8 +1176,22 @@ ray_free:
  pop ax
  cmp byte [cs:owner+bx],0
  jne .blocked
+ inc word [cs:raylen]
  jmp .l
 .free:
+ ; during the first three quarters of the attempts the head must see at
+ ; least minray free cells (level 30 and up), so that it points deep into
+ ; the board and arrows laid later stand in its way
+ mov ax,[cs:nn]
+ mov cl,3
+ shl ax,cl
+ cmp [cs:tries],ax
+ jb .ok
+ mov al,[cs:minray]
+ xor ah,ah
+ cmp [cs:raylen],ax
+ jb .blocked
+.ok:
  clc
  ret
 .blocked:
@@ -2232,7 +2312,11 @@ hints:
  db 0
 %endif
 
+%ifdef LANG_EN
+savename: db 'GEOARREN.SAV',0
+%else
 savename: db 'GEOARROW.SAV',0
+%endif
 statedir: db 'STATE',0
 
 ; direction tables: 0 right, 1 up, 2 left, 3 down
@@ -2261,6 +2345,11 @@ anim:     db 0
 rows:     db 4
 cols:     db 5
 maxlen:   db 4
+turnp:    db 2
+turnmod:  db 5
+minray:   db 0
+minlen:   db 2
+raylen:   dw 0
 nn:       dw 20
 pitch:    dw 40
 thick:    dw 5

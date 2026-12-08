@@ -1,4 +1,4 @@
-GeoArrows fuer GeoWorks 1 - Version 1.0
+GeoArrows fuer GeoWorks 1 - Version 1.1
 =======================================
 
 Denkspiel: Das Spielfeld ist voller Pfeile. Ein angeklickter Pfeil gleitet
@@ -22,6 +22,8 @@ Bedienung
 Menues: Spiel (Neu starten, Raster, Info, Verlassen), Level (Erstes,
 Voriges, Naechstes, Hoechstes), Hilfe.
 
+999 Level. Das Feld waechst bis 16 x 12; ab Level 30 werden die Pfeile
+laenger, haben mehr Haken und blockieren sich staerker.
 Der Spielstand steht in GEOWORKS\STATE\GEOARROW.SAV.
 
 Copyright 2026 Johannes Moeller, Apache-Lizenz 2.0.

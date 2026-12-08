@@ -1,0 +1,53 @@
+# GeoArrows help -> real help window (tools/gen_helptext.py).
+# Lines: "H " heading, "T " text, "B " bullet, "C " continuation of a
+# bullet, "S " highlighted line, empty line = end of paragraph.
+S To scroll through this help…
+B Use the scroll bar on the right or the buttons Page Up and Page Down at the bottom of the window. Close or Esc ends the help.
+
+H WHAT IS IT ABOUT?
+T The board is full of arrows. Every arrow is a bent line with a head.
+T When you click it, it slides head first along its own path and leaves
+T the board straight ahead in the direction of its head.
+
+T If another arrow lies in that direction, it crashes into it, flashes
+T red, slides back and costs one of your three hearts. The goal is to send
+T every arrow off the board. Every level can be solved – it is all about
+T the right order.
+
+H PLAYING WITH THE MOUSE
+B Left mouse button on an arrow (anywhere on its line): the arrow
+C flies off.
+B When the level is solved or all hearts are gone, a click goes on to
+C the next level or starts the level again.
+
+H PLAYING WITH THE KEYBOARD
+B Arrow keys: the first press shows the red frame, further presses move
+C it from cell to cell.
+B Space or Enter: send the arrow in the red frame.
+B R: restart the level (with three hearts again).
+B N: next level (when it is unlocked).
+B P: previous level.
+B G: switch the dots on empty cells on or off.
+
+H MENUS AND BUTTONS
+B Game > Restart Level: play the level again from the start.
+B Game > Dots On/Off: dots on the empty cells.
+B Game > About GeoArrows: version, copyright and licence. OK, Esc or
+C Enter close the window.
+B Game > Exit (F3): quits the game.
+B Level: first, previous, next or highest unlocked level.
+B The buttons below the menus: Restart Level and Next Level.
+
+H LEVELS AND PROGRESS
+T Every level is fixed: a restart brings back the same arrows. The board
+T grows with every level (up to 16 x 12) and the arrows get longer. From
+T level 30 on the arrows get even longer, have more bends and block each
+T other more. A solved level unlocks the next one (up to 999). Progress
+T is kept in GEOWORKS\STATE\GEOARREN.SAV.
+
+H TIPS
+B First look for arrows with nothing in front of their head up to the
+C edge.
+B Two arrows pointing at each other only seem to be stuck: one of them
+C becomes free once other arrows have gone.
+B The bar on the right shows how much of the board is cleared.
