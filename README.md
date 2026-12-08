@@ -87,7 +87,7 @@ starten und im GeoManager **GeoArrows** doppelklicken.
 
 ## Stand
 
-Version 1.0 (Build `20261208-GARR1`). Im Emulator geprüft; in GeoWorks 1.28
+Version 1.0 (Build `20261208-GARR2`). Im Emulator geprüft; in GeoWorks 1.28
 noch ungeprüft. Annahmen im Code:
 
 - Die Animation zeichnet Bild für Bild mit einem eigenen GState

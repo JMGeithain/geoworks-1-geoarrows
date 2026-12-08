@@ -29,10 +29,10 @@
 %define FONT_UI    0x0A00           ; Bison
 %define OX 16                       ; board area
 %define OY 44
-%define BAW 384
+%define BAW 360
 %define BAH 300
-%define PX 420                      ; side panel
-%define VIEW_W 600                  ; build.sh, project.json
+%define PX 392                      ; side panel
+%define VIEW_W 640                  ; build.sh, project.json
 %define VIEW_H 360
 %define MAXR 12
 %define MAXC 16
@@ -391,7 +391,7 @@ info_tab:
 %endif
  db 10
  dw 242
- db 'Build: 20261208-GARR1',0
+ db 'Build: 20261208-GARR2',0
  db 0
 
 ; ---------------------------------------------------------------- menus
@@ -2194,12 +2194,12 @@ s_lost_end:
 s_lost2: db 'Click or R: try again'
 s_lost2_end:
 hints:
- LINE 'Click an arrow: it flies off'
- LINE 'in the direction of its head.'
- LINE 'Arrow keys: choose a cell,'
- LINE 'Space: send that arrow.'
- LINE 'R: restart   G: dots on/off'
- LINE 'N / P: next / previous level'
+ LINE 'Click an arrow: it flies'
+ LINE 'off past its head.'
+ LINE 'Arrow keys: choose a cell'
+ LINE 'Space: send the arrow'
+ LINE 'R: restart   G: dots'
+ LINE 'N / P: next / prev. level'
  LINE 'A crash costs one heart.'
  LINE 'Goal: clear the board.'
  db 0
@@ -2221,14 +2221,14 @@ s_lost_end:
 s_lost2: db 'Klick oder R: noch einmal'
 s_lost2_end:
 hints:
- LINE 'Klick auf einen Pfeil: er fliegt'
- LINE 'in Richtung seiner Spitze los.'
- LINE 'Pfeiltasten: Feld w',0x8A,'hlen,'
- LINE 'Leertaste: Pfeil losschicken.'
- LINE 'R: neu starten   G: Raster'
- LINE 'N / P: n',0x8A,'chstes / voriges Level'
+ LINE 'Klick auf einen Pfeil:'
+ LINE 'er fliegt zur Spitze hinaus.'
+ LINE 'Pfeiltasten: Feld w',0x8A,'hlen'
+ LINE 'Leertaste: losschicken'
+ LINE 'R: neu starten  G: Raster'
+ LINE 'N / P: Level vor / zur',0x9F,'ck'
  LINE 'Ansto',0xA7,'en kostet ein Herz.'
- LINE 'Ziel: das Spielfeld leeren.'
+ LINE 'Ziel: Spielfeld leeren.'
  db 0
 %endif
 

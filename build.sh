@@ -17,5 +17,5 @@ python3 "$HERE/tools/build_icon.py" "$HERE/icon/icon_geoarrows.pcx" "$HERE/out/i
 # Hilfetext und Formatlaeufe fuer das echte Hilfefenster (Chunks 0x8a/0x8e).
 GA_LANG=de python3 "$HERE/tools/gen_helptext.py" 8a 8e "$HERE/out"
 SDK="$SDK" perl "$HERE/tools/postbuild.pl" \
-    "$SDK/build/geoarrow/geoarrow.geo" "$HERE/out/GEOARROW.GEO" "$HERE/out/icon" 600 360 de
+    "$SDK/build/geoarrow/geoarrow.geo" "$HERE/out/GEOARROW.GEO" "$HERE/out/icon" 640 360 de
 echo "Gebaut: $HERE/out/GEOARROW.GEO"
